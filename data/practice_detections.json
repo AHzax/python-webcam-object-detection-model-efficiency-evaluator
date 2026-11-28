@@ -1,0 +1,14 @@
+{
+  "ground_truth": [
+    {"id": "g1", "image": "frame-001", "label": "person", "box": [0, 0, 10, 10]},
+    {"id": "g2", "image": "frame-001", "label": "bag", "box": [20, 0, 30, 10]},
+    {"id": "g3", "image": "frame-002", "label": "person", "box": [5, 5, 15, 15]}
+  ],
+  "predictions": [
+    {"id": "p1", "image": "frame-001", "label": "person", "confidence": 0.95, "box": [0, 0, 10, 10]},
+    {"id": "p2", "image": "frame-001", "label": "person", "confidence": 0.85, "box": [1, 1, 9, 9]},
+    {"id": "p3", "image": "frame-001", "label": "bag", "confidence": 0.7, "box": [22, 0, 32, 10]},
+    {"id": "p5", "image": "frame-002", "label": "bag", "confidence": 0.6, "box": [5, 5, 15, 15]},
+    {"id": "p4", "image": "frame-002", "label": "person", "confidence": 0.45, "box": [5, 5, 15, 15]}
+  ]
+}

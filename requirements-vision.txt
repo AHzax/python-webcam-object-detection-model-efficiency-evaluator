@@ -1,0 +1,11 @@
+-r requirements.txt
+ultralytics
+opencv-python
+PyYAML
+Pillow
+# Intel Macs only: PyTorch 2.2.2 is the last x86_64 macOS build (Python 3.11/3.12),
+# and it needs NumPy 1.x. Apple Silicon, Linux and Windows get current versions.
+torch==2.2.2; sys_platform == "darwin" and platform_machine == "x86_64"
+torchvision==0.17.2; sys_platform == "darwin" and platform_machine == "x86_64"
+numpy<2; sys_platform == "darwin" and platform_machine == "x86_64"
+opencv-python<4.11; sys_platform == "darwin" and platform_machine == "x86_64"
