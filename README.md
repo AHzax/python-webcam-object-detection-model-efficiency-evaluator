@@ -1,5 +1,7 @@
 # Object Detection Evaluator
 
+https://github.com/AHzax/python-webcam-object-detection-model-efficiency-evaluator
+
 ## How to run
 
 Open a terminal in the project folder and run this command after completing the setup instructions below.
