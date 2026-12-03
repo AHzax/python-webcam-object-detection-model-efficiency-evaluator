@@ -2,7 +2,9 @@
 
 Follow one result back to the code that produced it. Work through the steps in order, stopping after each experiment to explain what you saw in your own words. Every step names its files and functions first, then follows the data, then ends with a diagram and an interview question.
 
-**What the project does.** It shows YOLO detections on live webcam images, saves and analyzes selected frames, and evaluates detections against human-labeled images. A *detection* contains an object name, a box showing its location, and a confidence score. An *evaluation* compares detections with reference labels and reports correct detections, false detections, and missed objects.
+**What the project does.** It has two separate user-facing workflows. The webcam app shows YOLO detections and saves individual photos with confidence charts. The benchmark command runs YOLO on a labeled image dataset and calculates precision and recall. Clicking **Benchmark** in the webcam window opens that earlier benchmark report. It does not evaluate the photo you just saved. The optional labeled-capture route can evaluate your own saved photos when you supply matching human annotations.
+
+A *detection* contains an object name, a box showing its location, and a confidence score. An *evaluation* compares detections with reference labels and reports correct detections, false detections, and missed objects.
 
 ![The webcam window with live detections, saved captures, and a chart](docs/results/webcam-workspace.png)
 
@@ -61,6 +63,8 @@ The five files in [`tests/`](tests/) exercise the webcam UI, capture reports, im
 The older `Object_Detection_Evaluator_Build_Guide.md` described the planned build phases. At the time this guide was written, Git showed that file as deleted from the working folder. The lessons here follow the current Python code.
 
 The file map gives each module a job. The diagrams below follow the calls that actually connect those jobs.
+
+**Webcam workflow, Steps 1–3.** Follow camera frames into the live preview, then save and process one photo. The default output is a confidence chart for that photo.
 
 ## Step 1. Open the webcam app
 
@@ -134,7 +138,7 @@ flowchart TD
 
 1. **Freeze the chosen moment.** `save()` hands the worker `self.last_frame.copy()`. The worker’s `_save()` writes that original image with a unique name. This is why the report can still show the phone where it was when you pressed the key. [Choose the image](detection_eval/webcam_ui.py#L222) · [Write its PNG](detection_eval/webcam_ui.py#L85)
 2. **Make the report.** `process_capture()` reads that PNG and runs YOLO on it again with a collection cutoff of `0.01`. It saves the collected predictions in `predictions.json`. It uses your display cutoff, normally `0.25`, to decide which boxes to draw in `annotated.jpg`. For an unlabeled capture, `chart.png` shows up to eight of the highest visible scores. When a matching human-label file exists, `process_capture()` calls the evaluator. The chart then shows precision and recall, and `confidence_metrics.csv` appears. Steps 4 and 5 explain those numbers. [Collect and filter predictions](detection_eval/capture_reports.py#L101) · [Evaluate a labeled capture](detection_eval/capture_reports.py#L109) · [Write the report files](detection_eval/capture_reports.py#L136)
-3. **Review it on screen.** The worker sends a report event with the output paths. The window displays its chart while live video continues. Clicking the saved thumbnail selects a still and opens its annotated image. If a working camera worker has no cached report for that still, it processes the selected file. [Handle the event](detection_eval/webcam_ui.py#L342) · [Select a photo](detection_eval/webcam_ui.py#L225) · [Show its report](detection_eval/webcam_ui.py#L263)
+3. **Review it on screen.** The worker sends a report event with the output paths. The window displays its chart while live video continues. Clicking the saved thumbnail selects a still and opens its annotated image. If a working camera worker has no cached report for that still, it processes the selected file. The **Benchmark** button opens an earlier dataset report in the same chart panel. [Handle the event](detection_eval/webcam_ui.py#L342) · [Select a photo](detection_eval/webcam_ui.py#L225) · [Show its report](detection_eval/webcam_ui.py#L263) · [Open benchmark report](detection_eval/webcam_ui.py#L279)
 
 **Find the files.** In Explorer, open `results/guide-captures/`. Look for the original `frame-….png` and open the folder with the matching name under `reports/`. Compare the original with `annotated.jpg` and find the same object’s label and score in `predictions.json`.
 
@@ -148,8 +152,9 @@ flowchart TD
     B --> C["vision.py · _prediction_records extracts names, boxes and scores"]
     C --> D["capture_reports.py · _annotate and _confidence_chart produce the report"]
     D --> E["webcam_ui.py · _show_report displays chart, select opens saved still"]
-    C -. "If reference boxes are available" .-> F["Step 4 · Compare a prediction with a known object"]
 ```
+
+**Labeled-image evaluation workflow, Steps 4–6.** Start with the practice JSON to learn the scoring rules. Then run the separate COCO8 benchmark on photos that have matching human labels. This workflow uses its own input images and labels.
 
 ## Step 4. Compare a prediction with a known object
 
@@ -298,7 +303,7 @@ The current project prints `Ran 70 tests` and `OK`. One test checks that two pre
 
 **Practice a short explanation aloud.** Use the code paths you can show on screen.
 
-> A webcam frame goes to YOLO, which returns boxes, labels, and confidence scores. The window draws these detections, and saving a frame produces a photo report. When reference labels exist, the evaluator compares each prediction with a real object in the same image and class. It uses box overlap to decide matches, then calculates precision and recall. The benchmark repeats that process over labeled images, and the sweep shows how changing the confidence cutoff changes the results.
+> A webcam frame goes to YOLO, which returns boxes, labels, and confidence scores. The window draws these detections, and saving a frame produces a photo report. A separate benchmark command runs YOLO on labeled images, then uses box overlap to decide matches and calculate precision and recall. Its sweep shows how changing the confidence cutoff changes the results. The Benchmark button in the webcam window displays that saved report.
 
 During the interview, point to the function named in each sentence and describe the parts you personally implemented or changed. If asked about an unexpected result, name the input, the cutoff, and the function where you would inspect the value. For example, a missing box could come from the model's confidence cutoff, while a missed match could come from the class, image ID, or IoU check. [Live prediction](detection_eval/webcam_ui.py#L70) · [Matching decisions](detection_eval/evaluator.py#L90)
 
@@ -313,7 +318,7 @@ flowchart TD
 
 ## The whole project in one diagram
 
-Start at the command you ran. Arrows follow calls or data passed between functions. The button actions happen when you choose them.
+Start at the command you ran. The webcam, benchmark, and JSON commands begin as separate workflows. Arrows follow calls or data passed between functions. The Benchmark button reads a saved report.
 
 ```mermaid
 flowchart TD
@@ -342,7 +347,7 @@ flowchart TD
   X --> E2["evaluator.evaluate() repeated at 21 confidence cutoffs"]
   E2 --> F["confidence_metrics.csv and precision_recall_vs_confidence.png"]
   F -->|Saved benchmark| T["webcam_ui._show_benchmark() reads the report"]
-  V -->|Benchmark button| T
+  V -->|Benchmark button opens existing report| T
 
   Q["cli.main() · practice or saved JSON"] --> I["cli.load_detections() reads records"]
   I -->|One cutoff| E1
