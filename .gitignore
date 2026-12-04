@@ -4,6 +4,7 @@ __pycache__/
 *.pyc
 .DS_Store
 HANDOFF.md
+/guide.md
 
 # Generated output, datasets, model weights, webcam captures
 /results/
