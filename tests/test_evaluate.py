@@ -1,11 +1,12 @@
 """Known answers for the overlap, matching, label loading and report outputs."""
 
-import csv
+import io
 import json
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import Mock, patch
+from contextlib import redirect_stdout
+from unittest.mock import ANY, Mock, patch
 
 import cv2
 import numpy as np
@@ -79,17 +80,13 @@ class EvaluationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             project.validate_data(self.data)
 
-    def test_all_saved_coco8_sweep_results(self):
+    def test_saved_coco8_result(self):
         data = json.loads((ROOT / "docs/results/coco8-detections.json").read_text())
         project.validate_data(data)
-        with (ROOT / "docs/results/coco8-confidence-metrics.csv").open() as source:
-            rows = list(csv.DictReader(source))
-        self.assertEqual(len(rows), 21)
-        for row in rows:
-            result = project.evaluate(data["ground_truth"], data["predictions"],
-                                      float(row["confidence_threshold"]), float(row["iou_threshold"]))
-            for name in ("tp", "fp", "fn", "precision", "recall"):
-                self.assertAlmostEqual(result[name], float(row[name]))
+        result = project.evaluate(data["ground_truth"], data["predictions"])
+        self.assertEqual((result["tp"], result["fp"], result["fn"]), (3, 0, 5))
+        self.assertEqual(result["precision"], 1.0)
+        self.assertEqual(result["recall"], 0.375)
 
     def test_label_conversion_empty_file_and_missing_file(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -103,20 +100,32 @@ class EvaluationTests(unittest.TestCase):
                     patch("ultralytics.YOLO", return_value=detector):
                 data = project.collect_detections()
                 self.assertEqual(data["ground_truth"][0]["box"], [60, 40, 140, 60])
+                detector.predict.assert_called_once_with(
+                    ANY, conf=project.CONFIDENCE_THRESHOLD,
+                    device=project.DEVICE, verbose=False,
+                )
                 label.write_text("")
                 self.assertEqual(project.collect_detections()["ground_truth"], [])
                 label.unlink()
                 with self.assertRaises(FileNotFoundError):
                     project.collect_detections()
 
-    def test_report_files_and_row_count(self):
+    def test_practice_command_prints_scores_and_saves_json(self):
         with tempfile.TemporaryDirectory() as directory:
-            output = Path(directory) / "report"
-            project.save_report(self.data, output)
-            with (output / "confidence_metrics.csv").open() as source:
-                self.assertEqual(len(list(csv.DictReader(source))), 21)
-            self.assertEqual(json.loads((output / "detections.json").read_text()), self.data)
-            self.assertIsNotNone(cv2.imread(str(output / "precision_recall_vs_confidence.png")))
+            output = Path(directory)
+            printed = io.StringIO()
+            with patch.object(project, "OUTPUT_DIR", output), \
+                    patch("sys.argv", ["evaluate.py", "practice"]), \
+                    patch.object(project, "collect_detections") as collect, redirect_stdout(printed):
+                project.main()
+            collect.assert_not_called()
+            saved_files = list(output.glob("*/*"))
+            self.assertEqual(len(saved_files), 1)
+            self.assertEqual(saved_files[0].name, "detections.json")
+            self.assertEqual(json.loads(saved_files[0].read_text()), self.data)
+            self.assertIn("TP=2, FP=2, FN=1", printed.getvalue())
+            self.assertIn("Precision=0.5000", printed.getvalue())
+            self.assertIn("Recall=0.6667", printed.getvalue())
 
 
 if __name__ == "__main__":

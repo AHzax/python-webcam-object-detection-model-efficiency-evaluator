@@ -1,5 +1,4 @@
 numpy
-matplotlib
 ultralytics
 opencv-python
 

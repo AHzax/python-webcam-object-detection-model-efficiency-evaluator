@@ -1,16 +1,11 @@
 """Run YOLO on COCO8 and explain its results with IoU, precision and recall."""
 
-import csv
 import json
 import math
+import sys
 from datetime import datetime
 from numbers import Real
 from pathlib import Path
-
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-import numpy as np
 
 ROOT = Path(__file__).resolve().parent
 MODEL = "yolo11n.pt"
@@ -18,10 +13,8 @@ DEVICE = "cpu"
 IMAGE_DIR = ROOT / "datasets/coco8/images/val"
 LABEL_DIR = ROOT / "datasets/coco8/labels/val"
 OUTPUT_DIR = ROOT / "results"
-COLLECTION_CUTOFF = 0.01
 CONFIDENCE_THRESHOLD = 0.50
 IOU_THRESHOLD = 0.50
-INPUT_JSON = None  # Set to ROOT / "data/practice_detections.json" for the worked example.
 
 
 def validate_box(box, context="box"):
@@ -149,7 +142,7 @@ def collect_detections():
                         (center_x + box_width / 2) * width,
                         (center_y + box_height / 2) * height],
             })
-        result = detector.predict(frame, conf=COLLECTION_CUTOFF, device=DEVICE, verbose=False)[0]
+        result = detector.predict(frame, conf=CONFIDENCE_THRESHOLD, device=DEVICE, verbose=False)[0]
         for index, box in enumerate(result.boxes):
             class_id = int(box.cls.item())
             data["predictions"].append({
@@ -160,44 +153,23 @@ def collect_detections():
     data["metadata"] = {
         "model": MODEL, "device": DEVICE,
         "dataset": {"images": str(IMAGE_DIR), "labels": str(LABEL_DIR)},
-        "image_count": len(image_paths), "collection_cutoff": COLLECTION_CUTOFF,
+        "image_count": len(image_paths),
         "confidence_threshold": CONFIDENCE_THRESHOLD, "iou_threshold": IOU_THRESHOLD,
     }
     return data
 
 
-def save_report(data, output_dir):
-    """Evaluate 21 rounded confidence cutoffs and save the JSON, CSV and chart."""
-    output_dir.mkdir(parents=True, exist_ok=False)
-    (output_dir / "detections.json").write_text(json.dumps(data, indent=2, allow_nan=False) + "\n")
-    rows = []
-    for cutoff in np.round(np.linspace(0, 1, 21), 2):
-        rows.append(evaluate(data["ground_truth"], data["predictions"], float(cutoff), IOU_THRESHOLD))
-    with (output_dir / "confidence_metrics.csv").open("w", newline="") as target:
-        writer = csv.DictWriter(target, fieldnames=list(rows[0]))
-        writer.writeheader()
-        writer.writerows(rows)
-    figure, axes = plt.subplots(figsize=(8, 4.8), layout="constrained")
-    cutoffs = [row["confidence_threshold"] for row in rows]
-    axes.plot(cutoffs, [row["precision"] for row in rows], marker="o", label="Precision")
-    axes.plot(cutoffs, [row["recall"] for row in rows], marker="s", label="Recall")
-    axes.set(xlim=(0, 1), ylim=(0, 1), xlabel="Confidence threshold", ylabel="Metric value",
-             title=f"Detection metrics at IoU threshold {IOU_THRESHOLD:g}")
-    axes.grid(alpha=0.25)
-    axes.legend()
-    figure.savefig(output_dir / "precision_recall_vs_confidence.png", dpi=160)
-    plt.close(figure)
-
-
 def main():
-    if INPUT_JSON is None:
+    arguments = sys.argv[1:]
+    if arguments not in ([], ["practice"]):
+        raise SystemExit("Run python evaluate.py or python evaluate.py practice.")
+    if arguments == ["practice"]:
+        data = json.loads((ROOT / "data/practice_detections.json").read_text())
+        name = "practice"
+    else:
         data = collect_detections()
         print(f"Evaluated {data['metadata']['image_count']} images using {MODEL} on {DEVICE}")
-        print(f"Prediction collection cutoff = {COLLECTION_CUTOFF:.2f}")
         name = "coco8"
-    else:
-        data = json.loads(Path(INPUT_JSON).read_text())
-        name = Path(INPUT_JSON).stem
     validate_data(data)
     result = evaluate(data["ground_truth"], data["predictions"], CONFIDENCE_THRESHOLD, IOU_THRESHOLD)
     print(f"Confidence threshold = {result['confidence_threshold']:.2f}")
@@ -207,8 +179,10 @@ def main():
     print(f"Recall={result['recall']:.4f}")
     timestamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     output_dir = OUTPUT_DIR / f"{name}-{timestamp}"
-    save_report(data, output_dir)
-    print(f"Saved detections and confidence sweep to {output_dir}")
+    output_dir.mkdir(parents=True, exist_ok=False)
+    output_path = output_dir / "detections.json"
+    output_path.write_text(json.dumps(data, indent=2, allow_nan=False) + "\n")
+    print(f"Saved detections to {output_path}")
 
 
 if __name__ == "__main__":
