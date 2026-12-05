@@ -13,9 +13,11 @@ From the project folder, use the existing environment.
 
 Change the named settings at the top of each script to adjust the camera, model, confidence, IoU, or paths. `yolo11n.pt` and CPU are the defaults.
 
+To follow the code, start with `main()` in the program you ran. The webcam path is `read → predict → draw → display → S saves the displayed PNG`. The evaluation path is `collect or load records → validate → match using IoU → print metrics → save the sweep report`.
+
 ## Webcam outputs
 
-Press **S** to save the displayed frame and its existing predictions. Press **Q** or close the window to exit. Saving creates `captures/<timestamp>/` with `original.png`, `annotated.jpg`, `predictions.json`, and a confidence bar chart named `chart.png`. Open the files in VS Code or Preview to review them. Each JSON prediction has an ID, image name, label, box, and confidence score.
+Press **S** to save the displayed camera image, including its boxes, labels, and confidence scores, as `captures/<timestamp>.png`. Open the PNG in VS Code or Preview to review it. Press **Q** or close the window to exit.
 
 ## Evaluation outputs
 
@@ -65,7 +67,7 @@ The first model run can download `yolo11n.pt`. Camera access requires a local di
 
 ## Files and tests
 
-- [webcam.py](webcam.py) contains the camera loop and Save function.
+- [webcam.py](webcam.py) contains one camera loop that displays detections and handles the S/Q keys.
 - [evaluate.py](evaluate.py) contains label loading, prediction collection, validation, IoU, matching, and report export.
 - [guide.md](guide.md) explains both programs one step at a time.
 - `data/` contains the practice input, and `docs/results/` contains earlier reference outputs.
@@ -74,6 +76,6 @@ The first model run can download `yolo11n.pt`. Camera access requires a local di
 .venv/bin/python -m unittest discover -s tests -v
 ```
 
-Twelve focused tests cover geometry, matching, known results, label conversion, report files, Save, and camera cleanup. Fresh predictions and all 21 default COCO8 sweep rows were also compared with the earlier implementation and matched exactly.
+Eleven focused tests cover geometry, matching, known results, label conversion, report files, saving the displayed image, and camera cleanup. Fresh predictions and all 21 default COCO8 sweep rows were also compared with the earlier implementation and matched exactly.
 
-The earlier `detection_eval/geometry.py`, `evaluator.py`, `cli.py`, and benchmark part of `vision.py` now live in `evaluate.py`. The former window, styling, and capture-report modules have been replaced by `webcam.py`. Historical captures and reports remain in their original folders. New runs use the timestamped folders described above.
+The earlier `detection_eval/geometry.py`, `evaluator.py`, `cli.py`, and benchmark part of `vision.py` now live in `evaluate.py`. The former window, styling, and capture-report modules have been replaced by `webcam.py`. New webcam captures are PNG files, and evaluation runs use the timestamped result folders described above.
