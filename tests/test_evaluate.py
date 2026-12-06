@@ -67,22 +67,8 @@ class EvaluationTests(unittest.TestCase):
         self.data["ground_truth"].reverse()
         self.assertEqual(result, self.score())
 
-    def test_invalid_boxes_scores_and_duplicate_ids(self):
-        for box in ([1, 0, 1, 4], [4, 0, 1, 4], [0, 0, float("inf"), 4], [0, 1]):
-            with self.assertRaises(ValueError):
-                project.validate_box(box)
-        for score in (-1, 2, float("nan"), True):
-            self.data["predictions"][0]["confidence"] = score
-            with self.assertRaises(ValueError):
-                project.validate_data(self.data)
-        self.data["predictions"] = []
-        self.data["ground_truth"].append(self.data["ground_truth"][0])
-        with self.assertRaises(ValueError):
-            project.validate_data(self.data)
-
     def test_saved_coco8_result(self):
         data = json.loads((ROOT / "docs/results/coco8-detections.json").read_text())
-        project.validate_data(data)
         result = project.evaluate(data["ground_truth"], data["predictions"])
         self.assertEqual((result["tp"], result["fp"], result["fn"]), (3, 0, 5))
         self.assertEqual(result["precision"], 1.0)

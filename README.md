@@ -14,7 +14,7 @@ From the project folder, use the existing environment.
 
 Change the named settings at the top of each script to adjust the camera, model, confidence, IoU, or paths. `yolo11n.pt` and CPU are the defaults.
 
-To follow the code, start with `main()` in the program you ran. The webcam path is `read → predict → draw → display → S saves the displayed PNG`. The evaluation path is `collect or load records → validate → match using IoU → print metrics → save detections.json`.
+To follow the code, start with `main()` in the program you ran. The webcam path is `read → predict → draw → display → S saves the displayed PNG`. The evaluation path is `collect or load records → match using IoU → print metrics → save detections.json`.
 
 ## Webcam outputs
 
@@ -40,6 +40,8 @@ Recall=0.3750
 Each run saves one file, `results/coco8-<timestamp>/detections.json`, containing both human answers and YOLO predictions. The verified run contains eight reference boxes and three predictions. Scores are printed in the terminal. Change `CONFIDENCE_THRESHOLD` or `IOU_THRESHOLD` at the top of `evaluate.py` and rerun to try another setting.
 
 Boxes use `[left, top, right, bottom]` in continuous pixel coordinates. IoU divides shared box area by union area. Matching processes predictions by descending confidence and ascending ID, then chooses the highest-IoU unused reference with the same image and label. Equal-IoU references use ascending ID. Both cutoff comparisons include equality. Precision is `TP / (TP + FP)` and recall is `TP / (TP + FN)`. A zero denominator gives `0.0`.
+
+The examples expect correctly formed ground-truth and prediction records with unique IDs and positive box dimensions. Confidence settings range from `0` to `1`, and IoU thresholds are above `0` and at most `1`.
 
 The three-photo example uses `000000000036.jpg` (two objects), `000000000042.jpg` (one object), and `000000000061.jpg` (five objects). The busier `000000000049.jpg` and its matching label file were removed from this example. COCO8 is drawn from COCO training data. Labeled images from your intended scene are needed to measure performance there.
 
@@ -72,7 +74,7 @@ The first model run can download `yolo11n.pt`. Camera access requires a local di
 ## Files and tests
 
 - [webcam.py](webcam.py) contains one camera loop that displays detections and handles the S/Q keys.
-- [evaluate.py](evaluate.py) contains label loading, prediction collection, validation, IoU, matching, and saving the JSON.
+- [evaluate.py](evaluate.py) contains label loading, prediction collection, IoU, matching, and saving the JSON.
 - [guide.md](guide.md) explains both programs one step at a time.
 - `data/` contains the practice input, and `docs/results/coco8-detections.json` is the saved three-photo reference used by the tests.
 
@@ -80,4 +82,4 @@ The first model run can download `yolo11n.pt`. Camera access requires a local di
 .venv/bin/python -m unittest discover -s tests -v
 ```
 
-Eleven focused tests cover geometry, matching, known results, label conversion, the practice command and saved JSON, saving the displayed image, and camera cleanup.
+Ten focused tests cover geometry, matching, known results, label conversion, the practice command and saved JSON, saving the displayed image, and camera cleanup.
